@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>NEXUS CORE PRO</title>
+</head>
+<body class="bg-black text-white p-6">
+    <div class="max-w-xl mx-auto bg-gray-900 p-8 rounded-2xl border border-indigo-500/30 shadow-2xl">
+        <h1 class="text-3xl font-bold text-center mb-6 text-indigo-400">NEXUS CORE PRO</h1>
+        
+        <label class="block text-sm mb-2 text-gray-400">Proveedor:</label>
+        <select id="prov" onchange="updateVoices()" class="w-full p-3 bg-gray-800 rounded-lg mb-4 text-white border border-gray-700">
+            <option value="Microsoft">Microsoft (Edge)</option>
+            <option value="LMNT">LMNT</option>
+            <option value="GPT">GPT-TTS</option>
+        </select>
+
+        <label class="block text-sm mb-2 text-gray-400">Seleccionar Voz:</label>
+        <select id="voiceSelect" class="w-full p-3 bg-gray-800 rounded-lg mb-6 text-white border border-gray-700"></select>
+
+        <textarea id="textInput" class="w-full p-4 bg-gray-800 rounded-lg h-32 mb-4" placeholder="Escribe tu guion..."></textarea>
+        
+        <button id="genBtn" onclick="generar()" class="w-full bg-indigo-600 p-4 rounded-lg font-bold">GENERAR AUDIO</button>
+
+        <div id="resultArea" class="mt-6 hidden space-y-4">
+            <audio id="audioPlayer" controls class="w-full"></audio>
+            <a id="downBtn" class="block text-center bg-green-600 p-3 rounded-lg font-bold">⬇ Descargar</a>
+        </div>
+    </div>
+
+    <script>
+        const voiceData = {
+            "Microsoft": ["es-ES-ElviraNeural", "es-ES-JorgeNeural"],
+            "LMNT": ["ansel", "autumn", "bella", "brandon", "cassian", "elowen", "evander", "huxley", "jacob", "juniper", "kennedy", "leah", "lucas", "morgan", "natalie", "nyssa", "ryan", "sadie", "stella", "tyler", "vesper", "violet", "warrick", "zain"],
+            "GPT": ["alloy", "ash", "coral", "echo", "fable", "onyx", "nova", "sage", "shimmer"]
+        };
+
+        function updateVoices() {
+            const prov = document.getElementById("prov").value;
+            const select = document.getElementById("voiceSelect");
+            select.innerHTML = "";
+            voiceData[prov].forEach(v => {
+                let opt = document.createElement("option");
+                opt.value = v; opt.text = v;
+                select.appendChild(opt);
+            });
+        }
+
+        async function generar() {
+            const btn = document.getElementById("genBtn");
+            const resultArea = document.getElementById("resultArea");
+            const player = document.getElementById("audioPlayer");
+            const downBtn = document.getElementById("downBtn");
+            
+            btn.disabled = true; btn.innerText = "PROCESANDO...";
+            
+            const provider = document.getElementById("prov").value;
+            const text = document.getElementById("textInput").value;
+            const voice = document.getElementById("voiceSelect").value;
+            
+            try {
+                const res = await fetch("/api/proxy", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({text: text, voice: voice, provider: provider})
+                });
+                
+                if(!res.ok) throw new Error("Error en servidor");
+                
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                
+                player.src = url;
+                downBtn.href = url;
+                downBtn.download = "audio_nexus.mp3";
+                resultArea.classList.remove("hidden");
+                player.play();
+            } catch (err) { alert("Error: " + err.message); }
+            btn.disabled = false; btn.innerText = "GENERAR AUDIO";
+        }
+        updateVoices();
+    </script>
+</body>
+</html>
